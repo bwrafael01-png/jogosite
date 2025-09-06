@@ -1,177 +1,497 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Driver Retro</title>
-  <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      background: #333;
-    }
-    #gameArea {
-      position: relative;
-      width: 400px;
-      height: 600px;
-      margin: 20px auto;
-      background: #111;
-      overflow: hidden;
-      border: 4px solid #fff;
-    }
-    .line {
-      position: absolute;
-      width: 10px;
-      height: 100px;
-      background: #fff;
-      left: 195px;
-      animation: moveLine 1s linear infinite;
-    }
-    @keyframes moveLine {
-      from { top: -100px; }
-      to { top: 600px; }
-    }
-    #player {
-      position: absolute;
-      bottom: 20px;
-      left: 175px;
-      width: 50px;
-      height: 80px;
-      background: red;
-      border-radius: 5px;
-    }
-    .enemy {
-      position: absolute;
-      top: -100px;
-      width: 50px;
-      height: 80px;
-      background: blue;
-      border-radius: 5px;
-    }
-    #score {
-      color: #fff;
-      text-align: center;
-      font-family: Arial, sans-serif;
-      font-size: 20px;
-      margin-top: 10px;
-    }
-    #buyBtn {
-      display: none;
-      margin: 20px auto;
-      padding: 12px 25px;
-      font-size: 18px;
-      font-weight: bold;
-      background: #28a745;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      display: block;
-      text-align: center;
-    }
-    #buyBtn:hover {
-      background: #218838;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Driver Retro — Com Intro</title>
+<style>
+  :root{ --width:400px; --height:600px; }
+  body{
+    margin:0;
+    font-family:Inter, Arial, sans-serif;
+    background:#111;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+  }
+
+  /* --- Container --- */
+  .container{
+    width:var(--width);
+    text-align:center;
+  }
+
+  /* --- Intro overlay --- */
+  #intro{
+    position:relative;
+    width:var(--width);
+    height:var(--height);
+    margin:0 auto 12px;
+    background:linear-gradient(#080808,#202020 60%);
+    border:4px solid #fff;
+    overflow:hidden;
+    border-radius:6px;
+  }
+  .intro-center{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    pointer-events:auto;
+  }
+
+  /* Car and robot (simple shapes + SVG fallback) */
+  .car, .robot {
+    width:160px;
+    height:100px;
+    transform-origin:center;
+    will-change:transform,opacity;
+  }
+  /* simple car shape */
+  .car {
+    background:linear-gradient(#ff3b3b,#b20000);
+    border-radius:12px;
+    position:relative;
+    box-shadow: 0 8px 18px rgba(0,0,0,.6);
+  }
+  .car:before, .car:after{
+    content:"";
+    position:absolute;
+    width:36px;
+    height:20px;
+    background:#222;
+    border-radius:6px;
+    bottom:-10px;
+  }
+  .car:before{ left:18px; }
+  .car:after{ right:18px; }
+
+  /* robot simplified box */
+  .robot {
+    display:none;
+    width:160px;
+    height:140px;
+    background:linear-gradient(#d9d9d9,#bdbdbd);
+    border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);
+    position:relative;
+  }
+  .robot .eye{
+    position:absolute;
+    left:50%; top:36px;
+    width:48px; height:12px;
+    background:#002; transform:translateX(-50%);
+    border-radius:6px;
+    box-shadow:0 0 20px rgba(0,150,255,.8);
+  }
+  .robot .mouth{
+    position:absolute;
+    left:50%; bottom:26px; transform:translateX(-50%);
+    width:80px; height:14px; background:#333; border-radius:6px;
+  }
+
+  /* transform animations */
+  @keyframes carBounce {
+    0%{ transform:translateY(40px) scale(.9); opacity:0; }
+    40%{ transform:translateY(0) scale(1.03); opacity:1; }
+    60%{ transform:translateY(-6px) scale(1); }
+    100%{ transform:translateY(0) scale(1); }
+  }
+  @keyframes carToRobot {
+    0%{ transform:translateY(0) rotate(0deg) scale(1); opacity:1; }
+    50%{ transform:translateY(-40px) rotate(-8deg) scale(1.05); opacity:.9; filter:brightness(1.1) saturate(1.2); }
+    100%{ transform:translateY(-10px) rotate(0) scale(1.02); opacity:0; }
+  }
+  @keyframes robotIn {
+    0%{ transform:translateY(30px) scale(.9); opacity:0; filter:blur(6px); }
+    60%{ transform:translateY(-6px) scale(1.06); opacity:1; filter:blur(0); }
+    100%{ transform:translateY(0) scale(1); opacity:1; }
+  }
+
+  /* texts */
+  .intro-text{
+    font-size:18px;
+    margin-top:10px;
+    opacity:.95;
+    text-shadow:0 3px 10px rgba(0,0,0,.8);
+  }
+  .subtitle{
+    font-size:14px; opacity:.8; margin-top:6px;
+  }
+
+  /* start button style */
+  #startBtn{
+    margin-top:16px;
+    padding:10px 18px;
+    font-size:18px;
+    border-radius:8px;
+    border:0;
+    background:#1e90ff;
+    color:#fff;
+    cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.6);
+    display:none;
+  }
+  #startBtn:hover{ transform:translateY(-2px); }
+
+  /* mute toggle */
+  #mute {
+    position:absolute;
+    right:8px; top:8px;
+    background:rgba(0,0,0,.3);
+    border:1px solid rgba(255,255,255,.08);
+    color:#fff; padding:6px 8px; border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+  }
+
+  /* --- Game area (hidden until start) --- */
+  #gameArea{
+    display:none;
+    position:relative;
+    width:var(--width);
+    height:var(--height);
+    margin:0 auto;
+    background:#111;
+    overflow:hidden;
+    border:4px solid #fff;
+    border-radius:6px;
+  }
+  .line{
+    position:absolute; width:10px; height:100px; background:#fff;
+    left:195px; animation:moveLine 1s linear infinite;
+  }
+  @keyframes moveLine{ from{top:-100px} to{top:600px} }
+
+  #player{
+    position:absolute; bottom:20px; left:175px; width:50px; height:80px;
+    background:red; border-radius:6px;
+  }
+  .enemy{
+    position:absolute; top:-100px; width:50px; height:80px; background:blue; border-radius:6px;
+  }
+  #score{ color:#fff; text-align:center; font-size:18px; margin:12px 0; }
+
+  /* buy button inside game (animated) */
+  #buyBtn{
+    display:none; position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%); padding:14px 26px; font-size:18px; font-weight:700;
+    background:#28a745; color:#fff; border:0; border-radius:12px; cursor:pointer; opacity:0;
+    box-shadow:0 8px 28px rgba(0,0,0,.6);
+    transition:opacity .9s ease, transform .3s ease;
+  }
+  #buyBtn.show{ display:block; opacity:1; animation:btnPulse 1.6s infinite; }
+  @keyframes btnPulse{
+    0%{ transform:translate(-50%,-50%) scale(1); }
+    50%{ transform:translate(-50%,-50%) scale(1.06); }
+    100%{ transform:translate(-50%,-50%) scale(1); }
+  }
+
+  /* small responsiveness */
+  @media (max-width:420px){
+    :root{ --width:320px; --height:560px; }
+  }
+</style>
 </head>
 <body>
-  <div id="score">Tempo: 0s</div>
-  <div id="gameArea">
-    <div class="line" style="top:0;"></div>
-    <div class="line" style="top:200px;"></div>
-    <div class="line" style="top:400px;"></div>
-    <div id="player"></div>
+  <div class="container">
+    <!-- INTRO -->
+    <div id="intro">
+      <div id="mute" title="Ativar/Desativar som">🔊</div>
+      <div class="intro-center" id="introCenter">
+        <div id="visual">
+          <div class="car" id="car" style="animation:carBounce .9s ease-out 1;"></div>
+          <div class="robot" id="robot" aria-hidden="true">
+            <div class="eye"></div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+
+        <div class="intro-text" id="introText">Preparando transformação...</div>
+        <div class="subtitle">Aguarde — o piloto está se transformando</div>
+
+        <button id="startBtn">Começar Jogo</button>
+      </div>
+    </div>
+
+    <!-- GAME (hidden initially) -->
+    <div id="gameArea" aria-hidden="true">
+      <div class="line" style="top:0;"></div>
+      <div class="line" style="top:200px;"></div>
+      <div class="line" style="top:400px;"></div>
+      <div id="player"></div>
+      <button id="buyBtn" onclick="window.location.href='https://seusite.com/compras'">Ir para Compras 🛒</button>
+    </div>
+    <div id="score">Tempo: 0s</div>
   </div>
-  <button id="buyBtn" onclick="window.location.href='https://seusite.com/compras'">
-    Ir para Compras 🛒
-  </button>
 
-  <script>
-    const gameArea = document.getElementById("gameArea");
-    const player = document.getElementById("player");
-    const scoreDisplay = document.getElementById("score");
-    const buyBtn = document.getElementById("buyBtn");
+<script>
+/* ========== Intro: transform + robot voice ========== */
+const carEl = document.getElementById('car');
+const robotEl = document.getElementById('robot');
+const introText = document.getElementById('introText');
+const startBtn = document.getElementById('startBtn');
+const intro = document.getElementById('intro');
+const gameArea = document.getElementById('gameArea');
+const muteBtn = document.getElementById('mute');
 
-    let playerX = 175;
-    const speed = 5;
-    let enemies = [];
-    let time = 0;
-    let gameInterval;
-    let timerInterval;
+let audioCtx, masterGain;
+let muted = false;
+muteBtn.addEventListener('click', ()=>{ muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊'; if(masterGain) masterGain.gain.value = muted ? 0 : 1; });
 
-    function startGame() {
-      gameInterval = setInterval(gameLoop, 20);
-      timerInterval = setInterval(updateTimer, 1000);
+function initAudio(){
+  if(audioCtx) return;
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.connect(audioCtx.destination);
+    masterGain.gain.value = muted ? 0 : 1;
+  }catch(e){
+    console.warn('WebAudio not available', e);
+  }
+}
+
+/* short metallic pulse loop to layer under the speech for "robot feel" */
+let metallicLoop;
+function startMetallicLoop(){
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const biquad = audioCtx.createBiquadFilter();
+  biquad.type = 'bandpass';
+  biquad.frequency.value = 900;
+  osc.type = 'square';
+  osc.frequency.value = 60;
+  gain.gain.value = 0.02;
+  osc.connect(biquad);
+  biquad.connect(gain);
+  gain.connect(masterGain);
+  osc.start();
+  metallicLoop = {osc,gain,biquad};
+  // subtle LFO on gain for tremolo
+  const lfo = audioCtx.createOscillator();
+  const lfoGain = audioCtx.createGain();
+  lfo.frequency.value = 5.5;
+  lfoGain.gain.value = 0.01;
+  lfo.connect(lfoGain);
+  lfoGain.connect(gain.gain);
+  lfo.start();
+  metallicLoop.lfo = lfo;
+  metallicLoop.lfoGain = lfoGain;
+}
+function stopMetallicLoop(){
+  if(!metallicLoop) return;
+  try{
+    metallicLoop.osc.stop(); metallicLoop.osc.disconnect();
+    metallicLoop.lfo.stop(); metallicLoop.lfo.disconnect();
+  }catch(e){}
+  metallicLoop=null;
+}
+
+/* transform sequence timings (ms) */
+const TIMINGS = {
+  carAppears: 0,
+  carHold: 900,
+  transformStart: 1100,
+  transformDuration: 900,
+  robotSpeakDelay: 2100,
+  afterSpeechDelay: 4000
+};
+
+/* Phrase spoken by robot — adjusted lightly for grammar */
+const ROBOT_PHRASE = "Prepare-se para muita emoção na pista mais emocionante que você já conheceu.";
+
+function playRobotSpeech(text, onend){
+  // try to use speechSynthesis with a low pitch and slow rate for robotic tone
+  if ('speechSynthesis' in window){
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'pt-BR';
+    // attempt to pick a voice with "Google" or generic — fallback handled by browser
+    const voices = speechSynthesis.getVoices();
+    // choose a voice if exists
+    if(voices && voices.length){
+      // prefer pt-BR voice if available
+      const v = voices.find(v=>/pt[- ]?br/i.test(v.lang)) || voices[0];
+      if(v) utt.voice = v;
     }
+    utt.rate = 0.95; // slightly slower
+    utt.pitch = 0.4; // lower pitch
+    utt.volume = 1.0;
+    // start some metallic loop just before speaking for effect
+    startMetallicLoop();
+    utt.onend = ()=>{ stopMetallicLoop(); if(onend) onend(); };
+    speechSynthesis.cancel(); // ensure not stacking
+    speechSynthesis.speak(utt);
+    return;
+  }
+  // fallback: just call onend
+  if(onend) setTimeout(onend, 1500);
+}
 
-    function updateTimer() {
-      time++;
-      scoreDisplay.textContent = "Tempo: " + time + "s";
-      if (time >= 30) {
-        clearInterval(gameInterval);
-        clearInterval(timerInterval);
-        buyBtn.style.display = "block"; // mostra botão
-      }
-    }
+/* Run the intro sequence */
+function runIntroSequence(){
+  initAudio();
+  // initial bounce already animated via CSS
+  introText.textContent = "Prepare-se...";
+  // after hold, run car -> robot transform
+  setTimeout(()=> {
+    // animate car out
+    carEl.style.animation = 'carToRobot .9s forwards ease-in';
+    // after transformDuration, hide car and show robot with entrance animation
+  }, TIMINGS.carHold);
 
-    function gameLoop() {
-      moveEnemies();
-      if (Math.random() < 0.02) {
-        createEnemy();
-      }
-      checkCollision();
-    }
+  setTimeout(()=>{
+    carEl.style.display = 'none';
+    robotEl.style.display = 'block';
+    robotEl.style.animation = 'robotIn .9s ease-out forwards';
+    introText.textContent = "Transformação completa!";
+  }, TIMINGS.transformStart + TIMINGS.transformDuration - 80);
 
-    function createEnemy() {
-      const enemy = document.createElement("div");
-      enemy.classList.add("enemy");
-      enemy.style.left = Math.floor(Math.random() * 350) + "px";
-      enemy.style.top = "-100px";
-      gameArea.appendChild(enemy);
-      enemies.push(enemy);
-    }
-
-    function moveEnemies() {
-      enemies.forEach((enemy, index) => {
-        enemy.style.top = (parseInt(enemy.style.top) + 5) + "px";
-        if (parseInt(enemy.style.top) > 600) {
-          gameArea.removeChild(enemy);
-          enemies.splice(index, 1);
-        }
-      });
-    }
-
-    function checkCollision() {
-      enemies.forEach(enemy => {
-        const playerRect = player.getBoundingClientRect();
-        const enemyRect = enemy.getBoundingClientRect();
-        if (
-          playerRect.left < enemyRect.right &&
-          playerRect.right > enemyRect.left &&
-          playerRect.top < enemyRect.bottom &&
-          playerRect.bottom > enemyRect.top
-        ) {
-          gameOver();
-        }
-      });
-    }
-
-    function gameOver() {
-      clearInterval(gameInterval);
-      clearInterval(timerInterval);
-      alert("Game Over! Tente novamente.");
-      window.location.reload();
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" && playerX > 0) {
-        playerX -= speed * 5;
-      } else if (e.key === "ArrowRight" && playerX < 350) {
-        playerX += speed * 5;
-      }
-      player.style.left = playerX + "px";
+  // then robot speaks
+  setTimeout(()=>{
+    introText.textContent = "…";
+    playRobotSpeech(ROBOT_PHRASE, ()=> {
+      introText.textContent = "Pronto! Toque para começar.";
+      // show start button
+      startBtn.style.display = 'inline-block';
     });
+  }, TIMINGS.robotSpeakDelay);
+}
 
-    startGame();
-  </script>
+/* start pressing startBtn reveals the game */
+startBtn.addEventListener('click', ()=>{
+  // resume audio context on user interaction (autoplay policy)
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  // hide intro, show game
+  intro.style.display = 'none';
+  gameArea.style.display = 'block';
+  gameArea.setAttribute('aria-hidden', 'false');
+  // focus for keyboard
+  document.getElementById('player').focus();
+  startGame(); // start the existing game code below
+});
+
+/* Start the intro automatically when page loads */
+window.addEventListener('load', () => {
+  // ensure voices list loaded (Chrome loads asynchronously)
+  speechSynthesis.onvoiceschanged = ()=>{};
+  runIntroSequence();
+});
+
+/* ========== Game code (retro) ========== */
+const player = document.getElementById("player");
+const scoreDisplay = document.getElementById("score");
+const buyBtn = document.getElementById("buyBtn");
+
+let playerX = 175;
+const speed = 5;
+let enemies = [];
+let time = 0;
+let gameInterval;
+let timerInterval;
+
+function startGame() {
+  // reset states
+  player.style.left = playerX + 'px';
+  enemies.forEach(e=>{ if(e.parentNode) e.parentNode.removeChild(e); });
+  enemies = [];
+  time = 0;
+  scoreDisplay.textContent = "Tempo: 0s";
+  buyBtn.classList.remove('show');
+  buyBtn.style.display = 'none';
+
+  gameInterval = setInterval(gameLoop, 20);
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+  time++;
+  scoreDisplay.textContent = "Tempo: " + time + "s";
+  if (time >= 30) {
+    clearInterval(gameInterval);
+    clearInterval(timerInterval);
+    // show buy button inside game with animation
+    buyBtn.style.display = 'block';
+    // small delay to allow layout then add class for animation
+    setTimeout(()=> buyBtn.classList.add('show'), 20);
+  }
+}
+
+function gameLoop() {
+  moveEnemies();
+  if (Math.random() < 0.02) {
+    createEnemy();
+  }
+  checkCollision();
+}
+
+function createEnemy() {
+  const enemy = document.createElement("div");
+  enemy.classList.add("enemy");
+  enemy.style.left = Math.floor(Math.random() * 350) + "px";
+  enemy.style.top = "-100px";
+  gameArea.appendChild(enemy);
+  enemies.push(enemy);
+}
+
+function moveEnemies() {
+  enemies.forEach((enemy, index) => {
+    enemy.style.top = (parseInt(enemy.style.top || -100) + 5) + "px";
+    if (parseInt(enemy.style.top) > 600) {
+      if(enemy.parentNode) enemy.parentNode.removeChild(enemy);
+      enemies.splice(index, 1);
+    }
+  });
+}
+
+function checkCollision() {
+  enemies.forEach(enemy => {
+    const playerRect = player.getBoundingClientRect();
+    const enemyRect = enemy.getBoundingClientRect();
+    if (
+      playerRect.left < enemyRect.right &&
+      playerRect.right > enemyRect.left &&
+      playerRect.top < enemyRect.bottom &&
+      playerRect.bottom > enemyRect.top
+    ) {
+      gameOver();
+    }
+  });
+}
+
+function gameOver() {
+  clearInterval(gameInterval);
+  clearInterval(timerInterval);
+  alert("Game Over! Tente novamente.");
+  window.location.reload();
+}
+
+/* Keyboard controls */
+document.addEventListener("keydown", (e) => {
+  if(gameArea.style.display === 'none') return; // ignore before start
+  if (e.key === "ArrowLeft" && playerX > 0) {
+    playerX -= speed * 5;
+  } else if (e.key === "ArrowRight" && playerX < 350) {
+    playerX += speed * 5;
+  }
+  player.style.left = playerX + "px";
+});
+
+/* Allow touch: tap left/right of game area to move */
+gameArea.addEventListener('click', (ev)=>{
+  const rect = gameArea.getBoundingClientRect();
+  const x = ev.clientX - rect.left;
+  if(x < rect.width/2 && playerX > 0) playerX -= speed * 5;
+  else if(x >= rect.width/2 && playerX < 350) playerX += speed * 5;
+  player.style.left = playerX + "px";
+});
+
+/* Prevent focus outline annoyance on player */
+player.setAttribute('tabindex', '0');
+</script>
 </body>
 </html>
